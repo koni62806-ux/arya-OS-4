@@ -73,9 +73,19 @@ def image_data_url(path):
 class AryaTool(Gtk.Window):
     def __init__(self):
         super().__init__(title="Arya Tool")
-        self.set_default_size(540, 720)
-        self.set_position(Gtk.WindowPosition.CENTER)
+        screen = Gdk.Screen.get_default()
+        monitor = screen.get_primary_monitor() if screen else -1
+        if screen and monitor >= 0:
+            geometry = screen.get_monitor_geometry(monitor)
+            self.panel_width = max(420, geometry.width // 2)
+            self.panel_height = geometry.height
+            self.set_default_size(self.panel_width, self.panel_height)
+        else:
+            self.panel_width, self.panel_height = 540, 720
+            self.set_default_size(self.panel_width, self.panel_height)
+        self.set_keep_above(True)
         self.set_type_hint(Gdk.WindowTypeHint.UTILITY)
+        self.connect("realize", self.place_panel)
         self.config = load_config()
         self.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
         self.attachments = []
@@ -145,6 +155,16 @@ class AryaTool(Gtk.Window):
         self.cancel_button.set_sensitive(False)
         self.cancel_button.set_tooltip_text("لغو شبکه‌ای در حال اجرا در نسخه فعلی پشتیبانی نمی‌شود.")
         root.pack_start(self.cancel_button, False, False, 0)
+
+    def place_panel(self, *_):
+        screen = Gdk.Screen.get_default()
+        if not screen:
+            return
+        monitor = screen.get_primary_monitor()
+        if monitor < 0:
+            return
+        geometry = screen.get_monitor_geometry(monitor)
+        self.move(geometry.x + geometry.width - self.panel_width, geometry.y)
 
     def connection_status(self):
         if self.config.get("api_key"):
