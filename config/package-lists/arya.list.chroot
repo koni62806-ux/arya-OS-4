@@ -22,7 +22,8 @@ thunar-volman
 gvfs
 gvfs-backends
 udisks2
-policykit-1
+polkitd
+pkexec
 sudo
 curl
 wget
