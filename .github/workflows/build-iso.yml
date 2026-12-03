@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "config/**"
+      - "desktop/**"
+      - "arya-tool/**"
       - "scripts/**"
       - ".github/workflows/build-iso.yml"
       - "docs/**"
@@ -50,11 +52,11 @@ jobs:
             --iso-application "Arya OS" \
             --iso-publisher "Arya OS Project" \
             --iso-volume "ARYA_OS" \
-            --image-name "arya-os" \
             --apt-recommends false
 
       - name: Build live image
         run: |
+          set -o pipefail
           sudo lb build 2>&1 | tee build.log
         shell: bash
 
