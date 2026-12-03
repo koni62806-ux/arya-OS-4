@@ -34,7 +34,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
-            dosfstools mtools
+            dosfstools mtools python3
 
       - name: Check Python application syntax
         run: |
