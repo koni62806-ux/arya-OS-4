@@ -44,6 +44,7 @@ The first milestone prioritizes a lightweight Debian 13 amd64 base and reliable 
 - `build/` — reproducible image build configuration
 - `desktop/` — desktop shell and user-facing applications
 - `arya-tool/` — AI assistant
+- `control-center/` — ChatGPT-style web control panel prototype
 - `gaming-mode/` — performance profiles
 - `assets/` — original wallpapers, icons and sounds
 - `tests/` — automated checks and hardware validation
@@ -67,4 +68,4 @@ The first milestone prioritizes a lightweight Debian 13 amd64 base and reliable 
 5. Arya Tool.
 6. Gaming Mode and compatibility testing.
 
-See [the restart plan](docs/RESTART-PLAN.md), [design reference](docs/DESIGN-REFERENCE.md), and [hardware target](docs/HARDWARE-TARGET.md).
+See [the restart plan](docs/RESTART-PLAN.md), [design reference](docs/DESIGN-REFERENCE.md), [hardware target](docs/HARDWARE-TARGET.md), and [Arya Control Center](control-center/README.md).
