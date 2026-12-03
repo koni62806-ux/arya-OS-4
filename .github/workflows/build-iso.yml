@@ -35,6 +35,36 @@ jobs:
             live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
             dosfstools mtools python3
 
+      - name: Patch live-build Debian Contents index path
+        run: |
+          set -euo pipefail
+          script=/usr/lib/live/build/lb_chroot_linux-image
+          test -f "$script"
+          sudo python3 - "$script" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          data = path.read_text()
+          replacements = {
+              '/dists/${LB_PARENT_DISTRIBUTION}/Contents-':
+                  '/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-',
+              '/dists/${LB_DISTRIBUTION}/Contents-':
+                  '/dists/${LB_DISTRIBUTION}/main/Contents-',
+          }
+          changed = 0
+          for old, new in replacements.items():
+              count = data.count(old)
+              if count:
+                  data = data.replace(old, new)
+                  changed += count
+          if changed == 0:
+              raise SystemExit("Expected live-build Contents URL pattern was not found; refusing an unverified patch.")
+          path.write_text(data)
+          print(f"Patched {changed} Debian Contents URL reference(s).")
+          PY
+          grep -nE 'dists/\$\{LB_(PARENT_)?DISTRIBUTION\}/main/Contents-' "$script"
+
       - name: Check Python application syntax
         run: |
           python3 -m py_compile desktop/arya-dock/arya_dock.py arya-tool/arya_tool.py
