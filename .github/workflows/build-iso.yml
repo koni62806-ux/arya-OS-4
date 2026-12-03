@@ -35,6 +35,10 @@ jobs:
             live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
             dosfstools mtools
 
+      - name: Check Python application syntax
+        run: |
+          python3 -m py_compile desktop/arya-dock/arya_dock.py arya-tool/arya_tool.py
+
       - name: Show build tool versions
         run: |
           lb --version
