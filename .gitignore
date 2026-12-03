@@ -1,0 +1,30 @@
+# Build outputs
+*.iso
+*.img
+*.raw
+*.qcow2
+*.vdi
+*.vmdk
+*.log
+/build-output/
+/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+
+# Editors and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
