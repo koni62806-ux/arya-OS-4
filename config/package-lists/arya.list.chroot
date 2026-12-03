@@ -1,0 +1,32 @@
+# Minimal graphical live system for the first hardware-validation milestone.
+# Keep this list conservative for the 4 GiB / Intel GMA X3100 target.
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+linux-image-amd64
+task-xfce-desktop
+lightdm
+network-manager
+network-manager-gnome
+wpasupplicant
+firmware-linux
+firmware-linux-nonfree
+firmware-misc-nonfree
+firmware-brcm80211
+b43-fwcutter
+firmware-b43-installer
+xserver-xorg-video-intel
+mesa-utils
+xfce4-whiskermenu-plugin
+thunar
+thunar-volman
+gvfs
+gvfs-backends
+udisks2
+policykit-1
+sudo
+curl
+wget
+ca-certificates
+fonts-dejavu
