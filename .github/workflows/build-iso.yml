@@ -1,0 +1,86 @@
+name: Build Arya OS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "config/**"
+      - "scripts/**"
+      - ".github/workflows/build-iso.yml"
+      - "docs/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arya-iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-iso:
+    name: Build Debian 13 amd64 live ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install live-build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            live-build debootstrap xorriso squashfs-tools \
+            dosfstools mtools
+
+      - name: Show build tool versions
+        run: |
+          lb --version
+          xorriso --version
+
+      - name: Configure Arya OS
+        run: |
+          sudo lb config \
+            --distribution trixie \
+            --architectures amd64 \
+            --binary-image iso-hybrid \
+            --archive-areas "main contrib non-free non-free-firmware" \
+            --debian-installer false \
+            --bootappend-live "boot=live components username=arya hostname=arya-os" \
+            --iso-application "Arya OS" \
+            --iso-publisher "Arya OS Project" \
+            --iso-volume "ARYA_OS" \
+            --image-name "arya-os" \
+            --apt-recommends false
+
+      - name: Build live image
+        run: |
+          sudo lb build 2>&1 | tee build.log
+        shell: bash
+
+      - name: Validate ISO and create checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          if [ -z "$iso" ]; then
+            echo "Build completed without producing an ISO."
+            exit 1
+          fi
+          test -s "$iso"
+          xorriso -indev "$iso" -report_el_torito plain
+          sha256sum "$iso" | tee SHA256SUMS
+          printf '%s\n' "$iso" > ISO_FILENAME.txt
+
+      - name: Upload ISO and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arya-os-amd64-iso
+          path: |
+            *.iso
+            SHA256SUMS
+            ISO_FILENAME.txt
+            build.log
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
