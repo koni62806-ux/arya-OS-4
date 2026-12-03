@@ -32,7 +32,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            live-build debootstrap xorriso squashfs-tools \
+            live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
             dosfstools mtools
 
       - name: Show build tool versions
@@ -47,6 +47,10 @@ jobs:
             --architectures amd64 \
             --binary-image iso-hybrid \
             --archive-areas "main contrib non-free non-free-firmware" \
+            --mirror-bootstrap "http://deb.debian.org/debian" \
+            --mirror-chroot "http://deb.debian.org/debian" \
+            --mirror-chroot-security "http://security.debian.org/debian-security" \
+            --mirror-binary "http://deb.debian.org/debian" \
             --debian-installer false \
             --bootappend-live "boot=live components username=arya hostname=arya-os" \
             --iso-application "Arya OS" \
