@@ -23,6 +23,7 @@ jobs:
   build-iso:
     name: Build Debian 13 amd64 live ISO
     runs-on: ubuntu-24.04
+    container: debian:trixie
     timeout-minutes: 240
     steps:
       - name: Check out source
@@ -30,8 +31,8 @@ jobs:
 
       - name: Install live-build tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          apt-get update
+          apt-get install -y --no-install-recommends \
             live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
             dosfstools mtools
 
@@ -46,7 +47,7 @@ jobs:
 
       - name: Configure Arya OS
         run: |
-          sudo lb config \
+          lb config \
             --distribution trixie \
             --architectures amd64 \
             --binary-image iso-hybrid \
@@ -65,7 +66,7 @@ jobs:
       - name: Build live image
         run: |
           set -o pipefail
-          sudo lb build 2>&1 | tee build.log
+          lb build 2>&1 | tee build.log
         shell: bash
 
       - name: Validate ISO and create checksum
