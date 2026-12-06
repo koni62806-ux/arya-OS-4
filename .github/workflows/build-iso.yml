@@ -33,7 +33,216 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
-            dosfstools mtools python3
+            dosfstools mtools python3 isolinux
+
+      - name: Stage Syslinux BIOS boot files for live-build
+        run: |
+          set -euo pipefail
+          isolinux_bin="$(dpkg -L isolinux | grep -m1 '/isolinux\.bin        run: |
+          set -euo pipefail
+          script=/usr/lib/live/build/lb_chroot_linux-image
+          test -f "$script"
+          sudo python3 - "$script" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          data = path.read_text()
+          replacements = {
+              '/dists/${LB_PARENT_DISTRIBUTION}/Contents-':
+                  '/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-',
+              '/dists/${LB_DISTRIBUTION}/Contents-':
+                  '/dists/${LB_DISTRIBUTION}/main/Contents-',
+          }
+          changed = 0
+          for old, new in replacements.items():
+              count = data.count(old)
+              if count:
+                  data = data.replace(old, new)
+                  changed += count
+          if changed == 0:
+              raise SystemExit("Expected live-build Contents URL pattern was not found; refusing an unverified patch.")
+          path.write_text(data)
+          print(f"Patched {changed} Debian Contents URL reference(s).")
+          PY
+          grep -nE 'dists/\$\{LB_(PARENT_)?DISTRIBUTION\}/main/Contents-' "$script"
+
+      - name: Check Python application syntax
+        run: |
+          python3 -m py_compile desktop/arya-dock/arya_dock.py arya-tool/arya_tool.py
+
+      - name: Show build tool versions
+        run: |
+          lb --version
+          xorriso --version
+
+      - name: Configure Arya OS
+        run: |
+          sudo lb config \
+            --ignore-system-defaults \
+            --mode debian \
+            --initramfs live-boot \
+            --initsystem systemd \
+            --distribution trixie \
+            --architectures amd64 \
+            --linux-packages linux-image \
+            --linux-flavours amd64 \
+            --binary-image iso-hybrid \
+            --archive-areas "main contrib non-free non-free-firmware" \
+            --mirror-bootstrap "http://deb.debian.org/debian" \
+            --mirror-chroot "http://deb.debian.org/debian" \
+            --mirror-chroot-security "http://security.debian.org/debian-security" \
+            --security false \
+            --mirror-binary "http://deb.debian.org/debian" \
+            --debian-installer false \
+            --bootappend-live "boot=live components username=arya hostname=arya-os" \
+            --iso-application "Arya OS" \
+            --iso-publisher "Arya OS Project" \
+            --iso-volume "ARYA_OS" \
+            --apt-recommends false
+
+      - name: Build live image
+        run: |
+          set -o pipefail
+          sudo lb build 2>&1 | tee build.log
+        shell: bash
+
+      - name: Validate ISO and create checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          if [ -z "$iso" ]; then
+            echo "Build completed without producing an ISO."
+            exit 1
+          fi
+          test -s "$iso"
+          size_bytes="$(stat -c '%s' "$iso")"
+          if [ "$size_bytes" -lt 104857600 ]; then
+            echo "ISO is unexpectedly small ($size_bytes bytes); refusing to publish it."
+            exit 1
+          fi
+          xorriso -indev "$iso" -pvd_info
+          xorriso -indev "$iso" -report_el_torito plain
+          sha256sum "$iso" | tee SHA256SUMS
+          test -s SHA256SUMS
+          printf '%s\\n' "$iso" > ISO_FILENAME.txt
+
+      - name: Upload ISO and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arya-os-amd64-iso
+          path: |
+            *.iso
+            SHA256SUMS
+            ISO_FILENAME.txt
+            build.log
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+)"
+          vesamenu_module="$(dpkg -L syslinux-common | grep -m1 '/vesamenu\.c32        run: |
+          set -euo pipefail
+          script=/usr/lib/live/build/lb_chroot_linux-image
+          test -f "$script"
+          sudo python3 - "$script" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          data = path.read_text()
+          replacements = {
+              '/dists/${LB_PARENT_DISTRIBUTION}/Contents-':
+                  '/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-',
+              '/dists/${LB_DISTRIBUTION}/Contents-':
+                  '/dists/${LB_DISTRIBUTION}/main/Contents-',
+          }
+          changed = 0
+          for old, new in replacements.items():
+              count = data.count(old)
+              if count:
+                  data = data.replace(old, new)
+                  changed += count
+          if changed == 0:
+              raise SystemExit("Expected live-build Contents URL pattern was not found; refusing an unverified patch.")
+          path.write_text(data)
+          print(f"Patched {changed} Debian Contents URL reference(s).")
+          PY
+          grep -nE 'dists/\$\{LB_(PARENT_)?DISTRIBUTION\}/main/Contents-' "$script"
+
+      - name: Check Python application syntax
+        run: |
+          python3 -m py_compile desktop/arya-dock/arya_dock.py arya-tool/arya_tool.py
+
+      - name: Show build tool versions
+        run: |
+          lb --version
+          xorriso --version
+
+      - name: Configure Arya OS
+        run: |
+          sudo lb config \
+            --ignore-system-defaults \
+            --mode debian \
+            --initramfs live-boot \
+            --initsystem systemd \
+            --distribution trixie \
+            --architectures amd64 \
+            --linux-packages linux-image \
+            --linux-flavours amd64 \
+            --binary-image iso-hybrid \
+            --archive-areas "main contrib non-free non-free-firmware" \
+            --mirror-bootstrap "http://deb.debian.org/debian" \
+            --mirror-chroot "http://deb.debian.org/debian" \
+            --mirror-chroot-security "http://security.debian.org/debian-security" \
+            --security false \
+            --mirror-binary "http://deb.debian.org/debian" \
+            --debian-installer false \
+            --bootappend-live "boot=live components username=arya hostname=arya-os" \
+            --iso-application "Arya OS" \
+            --iso-publisher "Arya OS Project" \
+            --iso-volume "ARYA_OS" \
+            --apt-recommends false
+
+      - name: Build live image
+        run: |
+          set -o pipefail
+          sudo lb build 2>&1 | tee build.log
+        shell: bash
+
+      - name: Validate ISO and create checksum
+        run: |
+          set -euo pipefail
+          iso="$(find . -maxdepth 1 -type f -name '*.iso' -print -quit)"
+          if [ -z "$iso" ]; then
+            echo "Build completed without producing an ISO."
+            exit 1
+          fi
+          test -s "$iso"
+          xorriso -indev "$iso" -report_el_torito plain
+          sha256sum "$iso" | tee SHA256SUMS
+          printf '%s\\n' "$iso" > ISO_FILENAME.txt
+
+      - name: Upload ISO and build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arya-os-amd64-iso
+          path: |
+            *.iso
+            SHA256SUMS
+            ISO_FILENAME.txt
+            build.log
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
+)"
+          test -s "$isolinux_bin"
+          test -s "$vesamenu_module"
+          install -d /root/isolinux
+          install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_module" /root/isolinux/vesamenu.c32
+          ls -lh /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32
 
       - name: Patch live-build Debian Contents index path
         run: |
