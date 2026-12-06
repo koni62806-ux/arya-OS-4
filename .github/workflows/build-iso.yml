@@ -33,7 +33,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
-            dosfstools mtools python3 isolinux
+            dosfstools mtools python3 isolinux syslinux-common
 
       - name: Stage Syslinux BIOS boot files for live-build
         run: |
