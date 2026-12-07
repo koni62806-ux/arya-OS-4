@@ -35,18 +35,6 @@ jobs:
             live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
             dosfstools mtools python3 isolinux syslinux-common
 
-      - name: Stage Syslinux BIOS boot files for live-build
-        run: |
-          set -euo pipefail
-          isolinux_bin="$(dpkg -L isolinux | grep -m1 '/isolinux\.bin$')"
-          vesamenu_module="$(dpkg -L syslinux-common | grep -m1 '/vesamenu\.c32$')"
-          test -s "$isolinux_bin"
-          test -s "$vesamenu_module"
-          sudo install -d /root/isolinux
-          sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
-          sudo install -m 0644 "$vesamenu_module" /root/isolinux/vesamenu.c32
-          sudo ls -lh /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32
-
       - name: Patch live-build Debian Contents index path
         run: |
           set -euo pipefail
@@ -110,6 +98,20 @@ jobs:
             --iso-publisher "Arya OS Project" \
             --iso-volume "ARYA_OS" \
             --apt-recommends false
+
+      - name: Stage Syslinux BIOS boot files for live-build
+        run: |
+          set -euo pipefail
+          isolinux_bin="$(dpkg -L isolinux | grep -m1 '/isolinux\.bin$')"
+          vesamenu_module="$(dpkg -L syslinux-common | grep -m1 '/vesamenu\.c32$')"
+          test -s "$isolinux_bin"
+          test -s "$vesamenu_module"
+          sudo install -d /root/isolinux
+          sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+          sudo install -m 0644 "$vesamenu_module" /root/isolinux/vesamenu.c32
+          sudo test -s /root/isolinux/isolinux.bin
+          sudo test -s /root/isolinux/vesamenu.c32
+          sudo ls -lh /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32
 
       - name: Build live image
         run: |
