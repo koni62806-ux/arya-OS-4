@@ -42,10 +42,10 @@ jobs:
           vesamenu_module="$(dpkg -L syslinux-common | grep -m1 '/vesamenu\.c32$')"
           test -s "$isolinux_bin"
           test -s "$vesamenu_module"
-          install -d /root/isolinux
-          install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
-          install -m 0644 "$vesamenu_module" /root/isolinux/vesamenu.c32
-          ls -lh /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32
+          sudo install -d /root/isolinux
+          sudo install -m 0644 "$isolinux_bin" /root/isolinux/isolinux.bin
+          sudo install -m 0644 "$vesamenu_module" /root/isolinux/vesamenu.c32
+          sudo ls -lh /root/isolinux/isolinux.bin /root/isolinux/vesamenu.c32
 
       - name: Patch live-build Debian Contents index path
         run: |
