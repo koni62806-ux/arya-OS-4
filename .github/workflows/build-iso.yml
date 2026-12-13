@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: debian:trixie
+      # live-build/debootstrap must mount /proc and /dev/pts inside its chroot.
+      options: --privileged
     timeout-minutes: 240
     steps:
       - name: Prepare container for checkout
