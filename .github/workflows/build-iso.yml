@@ -23,15 +23,22 @@ jobs:
   build-iso:
     name: Build Debian 13 amd64 live ISO
     runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
     timeout-minutes: 240
     steps:
+      - name: Prepare container for checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+
       - name: Check out source
         uses: actions/checkout@v4
 
       - name: Install live-build tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          apt-get update
+          apt-get install -y --no-install-recommends \
             live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
             dosfstools mtools python3 isolinux syslinux-common
 
@@ -40,7 +47,7 @@ jobs:
           set -euo pipefail
           script=/usr/lib/live/build/lb_chroot_linux-image
           test -f "$script"
-          sudo python3 - "$script" <<'PY'
+          python3 - "$script" <<'PY'
           from pathlib import Path
           import sys
 
@@ -76,7 +83,7 @@ jobs:
 
       - name: Configure Arya OS
         run: |
-          sudo lb config \
+          lb config \
             --ignore-system-defaults \
             --mode debian \
             --initramfs live-boot \
@@ -102,24 +109,24 @@ jobs:
       - name: Stage Syslinux BIOS boot files for live-build
         run: |
           set -euo pipefail
-          isolinux_bin="$(dpkg -L isolinux | grep -m1 '/isolinux\\.bin$')"
-          vesamenu_module="$(dpkg -L syslinux-common | grep -m1 '/vesamenu\\.c32$')"
-          test -s "$isolinux_bin"
-          test -s "$vesamenu_module"
           bootloader_source="/usr/share/live/build/bootloaders/isolinux"
           test -d "$bootloader_source"
-          sudo install -d config/bootloaders/isolinux
-          sudo cp -a "$bootloader_source/." config/bootloaders/isolinux/
-          sudo install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
-          sudo install -m 0644 "$vesamenu_module" config/bootloaders/isolinux/vesamenu.c32
+          isolinux_bin="$(dpkg -L isolinux | grep -m1 '/isolinux\.bin$')"
+          vesamenu_module="$(dpkg -L syslinux-common | grep -m1 '/vesamenu\.c32$')"
+          test -s "$isolinux_bin"
+          test -s "$vesamenu_module"
+          install -d config/bootloaders/isolinux
+          cp -a "$bootloader_source/." config/bootloaders/isolinux/
+          install -m 0644 "$isolinux_bin" config/bootloaders/isolinux/isolinux.bin
+          install -m 0644 "$vesamenu_module" config/bootloaders/isolinux/vesamenu.c32
           test -s config/bootloaders/isolinux/isolinux.bin
           test -s config/bootloaders/isolinux/vesamenu.c32
-          find config/bootloaders/isolinux -maxdepth 1 -type f -printf '%f\\n' | sort
+          find config/bootloaders/isolinux -maxdepth 1 -type f -printf '%f\n' | sort
 
       - name: Build live image
         run: |
           set -o pipefail
-          sudo lb build 2>&1 | tee build.log
+          lb build 2>&1 | tee build.log
         shell: bash
 
       - name: Validate ISO and create checksum
@@ -131,9 +138,15 @@ jobs:
             exit 1
           fi
           test -s "$iso"
+          size="$(stat -c '%s' "$iso")"
+          if [ "$size" -lt 104857600 ]; then
+            echo "ISO is suspiciously small: ${size} bytes"
+            exit 1
+          fi
           xorriso -indev "$iso" -report_el_torito plain
+          xorriso -indev "$iso" -toc
           sha256sum "$iso" | tee SHA256SUMS
-          printf '%s\\n' "$iso" > ISO_FILENAME.txt
+          printf '%s\n' "$iso" > ISO_FILENAME.txt
 
       - name: Upload ISO and build logs
         if: always()
