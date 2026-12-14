@@ -13,7 +13,7 @@ on:
       - "docs/**"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: arya-iso-${{ github.ref }}
@@ -120,8 +120,9 @@ jobs:
           sha256sum "$iso" | tee SHA256SUMS
           printf '%s\n' "$iso" > ISO_FILENAME.txt
 
-      - name: Upload ISO and build logs
-        if: always()
+      # Publish the distributable artifact only after the ISO validation step passes.
+      - name: Upload validated ISO artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: arya-os-amd64-iso
@@ -130,6 +131,22 @@ jobs:
             SHA256SUMS
             ISO_FILENAME.txt
             build.log
-          if-no-files-found: warn
+          if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+      # A GitHub Release provides stable, direct asset links beyond artifact retention.
+      - name: Publish validated ISO release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arya-os-build-${{ github.run_number }}
+          name: Arya OS ISO build ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            *.iso
+            SHA256SUMS
+            ISO_FILENAME.txt
+            build.log
